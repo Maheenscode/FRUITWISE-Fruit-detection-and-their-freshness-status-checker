@@ -23,13 +23,46 @@ from PIL import Image, ImageOps
 from decision import FRESH, ROTTEN
 
 IMG_SIZE = (224, 224)
-FRUIT_CLASSES = ["apple", "banana", "grape", "guava",
-                 "jujube", "orange", "pomegranate", "strawberry"]
-RAW_LABEL_ROTTEN = 1          # 1 = rotten, 0 = fresh (check the handoff note)
-ROTTEN_THRESHOLD = 0.5
+DEFAULT_FRUIT_CLASSES = ["apple", "banana", "grape", "guava",
+                         "jujube", "orange", "pomegranate", "strawberry"]
+RAW_LABEL_ROTTEN = 1          # Maheen's note: fresh = 0, rotten = 1
+ROTTEN_THRESHOLD = 0.5        # Maheen's note: P(rotten) >= 0.5 means Rotten
 
 MODEL1_PATH = os.path.join("models", "model1_final.keras")
 MODEL2_PATH = os.path.join("models", "model2_final.keras")
+CLASS_NAMES_PATH = os.path.join("models", "class_names.json")
+
+
+def load_fruit_classes(path=CLASS_NAMES_PATH):
+    """Read the fruit class order from class_names.json if it exists.
+
+    Accepts a plain list, a dict {"0": "apple", ...}, or a dict that holds the
+    fruit list under a key containing "fruit" or "model1". Falls back to the
+    alphabetical default otherwise.
+    """
+    import json
+    if not os.path.exists(path):
+        return list(DEFAULT_FRUIT_CLASSES)
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            for k, v in data.items():
+                if isinstance(v, list) and ("fruit" in k.lower() or "model1" in k.lower()):
+                    data = v
+                    break
+            else:
+                if all(str(k).isdigit() for k in data):
+                    data = [data[k] for k in sorted(data, key=int)]
+        if isinstance(data, list) and data and all(isinstance(x, str) for x in data):
+            return data
+    except Exception:
+        pass
+    print("WARNING: could not read class_names.json, using the default fruit order.")
+    return list(DEFAULT_FRUIT_CLASSES)
+
+
+FRUIT_CLASSES = load_fruit_classes()
 
 
 def load_image(file_like):
@@ -41,13 +74,14 @@ def load_image(file_like):
 
 def to_model_input(pil_img):
     """Direct resize to 224x224, then MobileNetV2 preprocessing. Shape (1,224,224,3)."""
-    arr = np.asarray(pil_img.resize(IMG_SIZE), dtype="float32")
+    rgb = np.asarray(pil_img.convert("RGB"), dtype="uint8")
     try:
-        from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
-        arr = preprocess_input(arr)
+        import common                        # Maheen's shared preprocessing
+        return np.expand_dims(np.asarray(common.preprocess_image(rgb)), 0)
     except ImportError:
-        arr = arr / 127.5 - 1.0             # same formula MobileNetV2 uses
-    return arr[None, ...]
+        # Only used when TensorFlow / common.py are missing (dummy mode).
+        arr = np.asarray(pil_img.resize(IMG_SIZE), dtype="float32")
+        return (arr / 127.5 - 1.0)[None, ...]
 
 
 class DummyModels:
