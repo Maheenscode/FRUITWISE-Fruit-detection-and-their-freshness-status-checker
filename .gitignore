@@ -1,0 +1,14 @@
+﻿venv/
+.venv/
+env/
+__pycache__/
+.pytest_cache/
+*.pyc
+.ipynb_checkpoints/
+*.keras
+*.h5
+models/
+data/
+raw/
+own_photos/
+results/
