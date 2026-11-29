@@ -1,0 +1,7 @@
+the data is 3gb and since it is high storage and GitHub has limit to 1gb so here is the link to hugging face data
+
+https://github.com/Maheenscode/FRUITWISE-Fruit-detection-and-their-freshness-status-checker
+
+the self token pictures will be uploaded in a while
+since due to high resolution its also high in storage so prolly gonna resize and upload or either show the drive on the phone
+
